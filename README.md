@@ -6,7 +6,7 @@
 
 MoI-Bench evaluates image generation and editing through requests people make on mobile devices. It contains **1,150 samples across 64 subtasks**, organized by **16 operations** and **8 target categories**.
 
-**MoI-Eval** uses sample-specific questions to assess instruction following, visual quality and detail preservation. Alongside overall quality, it reports capability profiles by operation, target and criterion. A separate Quality–Deployability map relates reference-model quality to measured mobile latency, storage and memory costs.
+**MoI-Eval** uses sample-specific questions to assess instruction following, visual quality and detail preservation. Alongside overall quality, it reports capability profiles by operation, target and criterion. The paper also establishes a baseline deployment protocol with 4-bit text encoders and FP16 for the remaining components, with model-specific exceptions documented in the paper. Quality and deployment costs are evaluated under the corresponding configuration on each target device, with separate results for iPhone 17 Pro and Xiaomi 15 Pro. This joint analysis compares quality with storage, latency and peak memory.
 
 ![Overview of MoI-Bench and MoI-Eval](assets/overview.webp)
 
@@ -122,7 +122,7 @@ python scripts/aggregate_scores.py \
   --models dreamlite
 ```
 
-The aggregation command exports overall quality, task coverage, operation, target and criteria profiles, and operation–target scores in one run, without additional judge calls. These exports require sample-level scores and the released task/target metadata; overall scores alone are insufficient. By default, unsupported tasks remain zero and confirmed execution failures are excluded. Missing or invalid results retain their status and mark summaries as incomplete. See the [aggregation guide](docs/AGGREGATION.md) for denominator options and explicit failure declarations. Quality scores alone do not establish on-device performance: latency, storage and peak memory require separate measurements on the target device.
+The aggregation command exports overall quality, task coverage, operation, target and criteria profiles, and operation–target scores in one run, without additional judge calls. Criterion and IF/VQ/DP profiles average only applicable, successfully scored samples; unsupported tasks remain zero in overall quality and task-based profiles. These exports require sample-level scores and the released task/target metadata; overall scores alone are insufficient. For Q and task-based profiles, the default policy retains unsupported tasks as zero and excludes confirmed execution failures. Missing or invalid results retain their status and mark summaries as incomplete. See the [aggregation guide](docs/AGGREGATION.md) for denominator options and explicit failure declarations. Quality scores alone do not establish on-device performance: latency, storage and peak memory require separate measurements on the target device.
 
 ## Repository layout
 
@@ -141,4 +141,14 @@ Original project code, documentation and benchmark annotations are released unde
 
 ## Citation
 
-The BibTeX entry will be added when the publication metadata is finalized.
+```bibtex
+@misc{feng2026moibench,
+  title={{MoI-Bench}: A Benchmark for Image Generation and Editing on Mobile Devices},
+  author={Kailai Feng and Haoxiang Rao and Yuxiang Wei and Bo Chen and Junsong Li and Yang Pan and Chengkun Cai and Jagmohan Chauhan},
+  year={2026},
+  eprint={2610.37599},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV},
+  url={https://arxiv.org/abs/2610.37599}
+}
+```

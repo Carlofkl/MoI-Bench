@@ -127,8 +127,10 @@ def aggregate_model(model, args, samples, targets, questions, overrides):
         rows.append(row)
         for level, values in [('criterion', scores['criterion_scores']), ('group', scores['group_scores'])]:
             for criterion, score in values.items():
+                # Diagnostic profiles use only actual scored outputs, under either Q denominator.
                 criterion_rows.append({**row, 'level': level, 'criterion': criterion,
-                                       'score': score if included else None})
+                                       'included': status == 'scored',
+                                       'score': score if status == 'scored' else None})
     if len(judges) > 1:
         raise ValueError(f'Mixed judge models under tag {args.judge_tag}: {sorted(judges)}')
     return rows, criterion_rows, provenance, judges
@@ -224,6 +226,7 @@ def main():
         for name, columns in fields.items():
             write_csv(destination / (name + '.csv'), exports[name], columns)
         metadata = {'protocol_version': EVAL_PROTOCOL_VERSION, 'denominator': args.denominator,
+                    'criterion_profile_policy': 'applicable_scored_samples',
                     'mode': args.mode, 'models': args.models, 'judge_tag': args.judge_tag,
                     'judge_models': sorted(judge_models), 'expected_judge_model': args.judge_model,
                     'input_sha256': {k: digest(p) for k, p in paths.items()},

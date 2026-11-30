@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +57,17 @@ class AggregationTests(unittest.TestCase):
                 self.assertEqual(len(rows('operation_scores')),16)
                 self.assertEqual(len(rows('target_scores')),8)
                 self.assertEqual(len(rows('criteria_scores')),11)
+                self.assertAlmostEqual(float(summary['IF']), 0.8)
+                self.assertAlmostEqual(float(summary['VQ']), 0.8)
+                self.assertEqual(summary['DP'], '')
+                for profile in rows('criteria_scores'):
+                    if int(profile['n_scored']) > 0:
+                        self.assertAlmostEqual(float(profile['score']), 0.8)
+                        self.assertEqual(profile['n_included'], '2')
+                for profile in rows('sample_criteria'):
+                    if profile['status'] != 'scored':
+                        self.assertEqual(profile['included'], 'False')
+                        self.assertEqual(profile['score'], '')
                 cross=rows('operation_target_scores')
                 self.assertEqual(len(cross),128)
                 for cell in cross:
@@ -68,6 +80,32 @@ class AggregationTests(unittest.TestCase):
                     self.assertEqual(summary['coverage_0.6'],'')
                 else:
                     self.assertEqual(float(summary['coverage_0.6']),0)
+
+    def test_profiles_keep_scored_zeros_and_exclude_failures(self):
+        ids = [f'gen_animal_{i:03d}' for i in range(4)]
+        samples = {sid: self.samples[sid] for sid in ids}
+        targets = {sid: {'task': 'gen/animal', 'operation': 'T2I', 'target': 'Animals'} for sid in ids}
+        overrides = {ids[2]: {'status': 'unsupported_capability', 'reason': 'fixture'},
+                     ids[3]: {'status': 'execution_failed', 'reason': 'fixture'}}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for sid, value in zip(ids[:2], [0, 1]):
+                path = root/'model/eval/test/gen/animal'/sid/'seed_0.json'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(self.record(sid, value)))
+            for policy in ['available', 'fixed']:
+                args = SimpleNamespace(output_root=root, mode='all', judge_tag='test',
+                                       judge_model=None, denominator=policy)
+                rows, profiles, _, _ = aggregate.aggregate_model(
+                    'model', args, samples, targets, self.questions, overrides)
+                self.assertAlmostEqual(aggregate.summarize(rows)['score'],
+                                       1 / (3 if policy == 'available' else 4))
+                fidelity = [r for r in profiles if r['criterion'] == 'IF-Fidelity']
+                summary = aggregate.summarize(fidelity, 'score')
+                self.assertEqual(summary['n_included'], 2)
+                self.assertEqual(summary['score'], 0.5)
+                self.assertEqual(summary['n_execution_failed'], 1)
+                self.assertEqual(summary['n_unsupported_capability'], 1)
 
     def test_invalid_and_stale_results(self):
         sid='gen_animal_000'

@@ -25,18 +25,18 @@ Use `--output-root` to select model outputs, `--data-root` for the release metad
 | `operation_target_scores.csv` | The 16 × 8 grid in all-task mode; empty combinations have blank scores |
 | `aggregation_metadata.json` | Protocol, denominator choice, metadata/result hashes and judge information |
 
-All profiles average sample-level values, rather than taking an unweighted average of subtask means. Criterion profiles include only samples where the criterion applies. Original task IDs determine subtask coverage; final target assignments determine target and cross-axis groups. These are different groupings and must not be interchanged.
+All profiles average sample-level values, rather than taking an unweighted average of subtask means. Criterion and IF/VQ/DP profiles include only samples where the criterion or group applies and the status is `scored`, under both denominator policies. This also applies to IF/VQ/DP in `summary.csv`. Actual scored zeros remain included; unsupported, failed and unresolved samples do not contribute artificial zeros. In `sample_criteria.csv`, `included` refers to profile inclusion, and excluded criterion/group scores are blank. The sample Q column retains its existing Q-denominator meaning. `aggregation_metadata.json` records this as `criterion_profile_policy: applicable_scored_samples`. Original task IDs determine subtask coverage; final target assignments determine target and cross-axis groups. These are different groupings and must not be interchanged.
 
 A blank score is N/A, not zero. `not_applicable` means that a group contains no applicable samples; `no_included_samples` means it has samples but none qualify under the selected denominator. `incomplete` means unresolved results remain. In `gen`/`edit` modes, the scope and coverage denominator are restricted to the selected subtasks, not the full benchmark.
 
 ## Denominators and status
 
-The policy is explicit and applies to every selected model:
+The following policy applies to overall Q, subtask, operation, target and operation × target means for every selected model; criterion/group profiles use the scored-only policy above:
 
 - `--denominator available` (default): retain valid scored samples and explicitly unsupported tasks, with unsupported tasks scored as zero. Confirmed generation or judge execution failures are excluded. Missing, invalid or stale results are excluded but keep the summary marked incomplete. Report the included counts and policy because exclusions can raise the apparent score.
 - `--denominator fixed`: use all expected samples in scope. Missing, invalid, stale and explicitly failed samples contribute zero.
 
-Unsupported samples contribute zero under both policies. Inapplicable criteria never contribute zero. Coverage is the proportion of original subtask means at least 0.6. If any subtask has no included samples, coverage is blank rather than interpreting an unknown mean as a failure.
+Unsupported samples contribute zero to Q and task-based profiles under both policies. Inapplicable criteria never contribute zero. Coverage is the proportion of original subtask means at least 0.6. If any subtask has no included samples, coverage is blank rather than interpreting an unknown mean as a failure.
 
 Missing files do not prove unsupported capability or execution failure. The script distinguishes `missing_output` from `missing_evaluation`. It recognizes unsupported records written by the evaluator. For other confirmed cases, an optional `--status-file` supplies explicit declarations:
 
